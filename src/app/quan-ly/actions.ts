@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { signIn, signOut } from "@/auth";
+import * as reports from "@/lib/admin/reports";
 import * as svc from "@/lib/admin/service";
 import { type ActionResult, runAction } from "@/lib/admin/result";
 import * as s from "@/lib/admin/schemas";
@@ -109,6 +110,14 @@ export async function createSessionAction(input: { ma_lop: string; ma_bai: strin
 export async function deleteSessionAction(ma_buoi: string) {
   return guarded(async () => {
     await svc.deleteSession(getRepo(), s.idSchema.parse(ma_buoi));
+    return null;
+  });
+}
+
+// Điểm danh (giáo viên tick / bỏ tick)
+export async function setAttendanceAction(input: { ma_buoi: string; ma_hs: string; co_mat: boolean }) {
+  return guarded(async () => {
+    await reports.setAttendance(getRepo(), s.setAttendanceSchema.parse(input), new Date());
     return null;
   });
 }

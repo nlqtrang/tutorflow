@@ -46,5 +46,7 @@ export const createSessionSchema = z.object({
   ngay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ."),
 });
 
+export const setAttendanceSchema = z.object({ ma_buoi: id, ma_hs: id, co_mat: z.boolean() });
+
 export type SaveExerciseInput = z.infer<typeof saveExerciseSchema>;
 export type QuestionInput = z.infer<typeof questionInputSchema>;
