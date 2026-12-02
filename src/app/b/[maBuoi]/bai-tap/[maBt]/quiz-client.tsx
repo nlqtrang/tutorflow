@@ -7,7 +7,7 @@ import type { Option } from "@/lib/domain/types";
 import { apiFetch } from "@/lib/client/api";
 import { keys, readJson, removeKey, writeJson, type StoredCheckIn } from "@/lib/client/storage";
 import type { ExerciseView, SubmitResult } from "@/lib/student/service";
-import { type Feedback, QuestionView } from "./question-view";
+import { type Feedback, QuestionView } from "@/components/question-view";
 import { ResultView } from "./result-view";
 
 interface Draft {
