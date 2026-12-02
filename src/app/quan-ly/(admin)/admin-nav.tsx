@@ -3,10 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const ITEMS = [
+const ITEMS: { href: string; label: string; exact?: boolean }[] = [
+  { href: "/quan-ly", label: "Tổng quan", exact: true },
   { href: "/quan-ly/buoi-hoc", label: "Buổi học" },
+  { href: "/quan-ly/diem-danh", label: "Điểm danh" },
+  { href: "/quan-ly/ket-qua", label: "Kết quả" },
   { href: "/quan-ly/lop", label: "Lớp & Học sinh" },
   { href: "/quan-ly/bai-hoc", label: "Bài học & Bài tập" },
+  { href: "/quan-ly/cai-dat", label: "Cài đặt" },
 ];
 
 export function AdminNav() {
@@ -16,7 +20,9 @@ export function AdminNav() {
   return (
     <nav aria-label="Điều hướng quản lý" className="flex gap-2 overflow-x-auto md:flex-col md:overflow-visible">
       {ITEMS.map((item) => {
-        const active = current === item.href || current.startsWith(`${item.href}/`);
+        const active = item.exact
+          ? current === item.href
+          : current === item.href || current.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}
