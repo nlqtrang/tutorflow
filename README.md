@@ -28,7 +28,7 @@ Nội dung (lớp, học sinh, bài học, bài tập, câu hỏi, buổi học)
 
 ## 3. Đăng nhập giáo viên
 
-Trang quản lý: `/quan-ly` (Buổi học, Lớp & Học sinh, Bài học & Bài tập).
+Trang quản lý: `/quan-ly` gồm **Tổng quan**, **Buổi học**, **Điểm danh**, **Kết quả**, **Lớp & Học sinh**, **Bài học & Bài tập**, **Cài đặt** (xem mục 4).
 
 - **Local**: không cần cấu hình gì. Khi chưa đặt `AUTH_GOOGLE_ID`, trang đăng nhập có nút **Đăng nhập dev** (tài khoản `giaovien@demo.local`). Nút này không bao giờ xuất hiện ở production.
 - **Production** (đăng nhập bằng Google):
@@ -39,7 +39,33 @@ Trang quản lý: `/quan-ly` (Buổi học, Lớp & Học sinh, Bài học & Bà
      - `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`: Client ID / Client secret vừa tạo
      - `TEACHER_EMAILS`: email giáo viên được phép quản lý, phân tách bằng dấu phẩy
 
-## 4. Deploy lên Vercel
+## 4. Theo dõi lớp học (trang giáo viên)
+
+- **Tổng quan** (`/quan-ly`): buổi học hôm nay, sắp tới và gần đây. Mỗi buổi hiện **Có mặt x/sĩ số**, **Đã nộp bài x/sĩ số** (số em nộp ít nhất 1 bài trong buổi), nút Copy link và lối tắt sang Điểm danh / Kết quả. Chỉ đếm học sinh hiện có của lớp nên không bao giờ vượt sĩ số.
+- **Điểm danh** (`/quan-ly/diem-danh`): chọn lớp và tháng (nút ‹ ›) → lưới học sinh × các buổi học của tháng, cột **Tổng** cho từng em và dòng **Có mặt** cho từng buổi. Bấm vào ô để điểm danh giúp hoặc bỏ điểm danh.
+  - Tab `Điểm danh` trong Sheet **chỉ thêm dòng, không bao giờ xoá**. Tick tay thêm một dòng `nguon = giao_vien`; bỏ tick thêm một dòng `nguon = giao_vien_huy` (dòng "huỷ").
+  - Với mỗi cặp (buổi, học sinh), **dòng mới nhất quyết định**: dòng mới nhất là `giao_vien_huy` → vắng, còn lại (`hoc_sinh`, `giao_vien`) → có mặt. Vì vậy Sheet giữ đủ lịch sử ai tick/bỏ tick lúc nào.
+  - Nếu học sinh tự điểm danh **sau** khi thầy cô bỏ tick thì em đó lại thành có mặt.
+  - Học sinh đã bị xoá nhưng còn điểm danh trong tháng vẫn hiện (ghi "(đã xoá)", chỉ xem).
+- **Kết quả** (`/quan-ly/ket-qua`): chọn lớp → buổi học (hoặc **Tất cả buổi**) → bài tập. Bảng hiện số lần nộp, điểm cao nhất, điểm gần nhất (kèm số câu đúng) và thời gian nộp lần cuối; em chưa nộp được tô vàng. Bấm vào một dòng để xem **chi tiết từng câu** của từng lần nộp: em chọn gì, đúng/sai, đáp án đúng. Đúng/sai là kết quả chấm lúc nộp; nội dung câu hỏi hiển thị theo bản hiện tại.
+- **Xuất Excel**: nút ở trang Điểm danh và Kết quả tải file CSV (chỉ giáo viên đã đăng nhập; hết phiên thì được đưa về trang đăng nhập).
+  - Địa chỉ: `/api/quan-ly/xuat/diem-danh?lop=…&thang=YYYY-MM` và `/api/quan-ly/xuat/ket-qua?lop=…&buoi=…|tat-ca&bt=…`.
+  - Định dạng: UTF-8 có BOM (Excel đọc đúng tiếng Việt), phân cách bằng **dấu phẩy**, ngày dạng `YYYY-MM-DD`, ô có mặt là `x`, điểm thập phân dùng dấu chấm (vd. `6.67`).
+  - **Lưu ý dấu phẩy / chấm phẩy:** trên máy Windows đặt vùng Việt Nam (hoặc châu Âu), Excel có thể dùng `;` làm dấu phân cách, nên khi bấm đúp mở file, mỗi dòng dồn vào một cột. Cách khắc phục:
+    1. Mở Excel trống → **Data → From Text/CSV** → chọn file → **File Origin: 65001: Unicode (UTF-8)**, **Delimiter: Comma** → **Load**. (Cách này cũng giữ đúng điểm `6.67`.)
+    2. Hoặc mở bằng **Google Sheets** (File → Import → Upload) — luôn đọc đúng.
+    3. Hoặc đổi cài đặt Windows: **Control Panel → Region → Additional settings → List separator** = `,` (ảnh hưởng mọi file CSV trên máy).
+- **Cài đặt** (`/quan-ly/cai-dat`): cho biết đang dùng dữ liệu demo hay đã nối Google Sheet.
+- **Màn hướng dẫn cài đặt**: khi giáo viên đã đăng nhập mà Google Sheet chưa sẵn sàng, trang quản lý hiện hướng dẫn từng bước thay vì báo lỗi, kèm nút **Kiểm tra lại**. Các trường hợp:
+  - thiếu biến `GOOGLE_*` trên production;
+  - Sheet chưa share quyền **Người chỉnh sửa** cho email service account (có nút copy email);
+  - sai `GOOGLE_SHEET_ID`;
+  - chưa bật Google Sheets API;
+  - sai `GOOGLE_PRIVATE_KEY`.
+
+  Tab hoặc dòng tiêu đề còn thiếu được **tự tạo**, không cần chạy `npm run seed`. Khi chạy local có thể xem thử từng màn ở `/quan-ly/cai-dat?xem-thu=missing_env` (hoặc `not_shared`, `sheet_not_found`, `api_disabled`, `bad_key`, `unknown`).
+
+## 5. Deploy lên Vercel
 
 Import repo vào Vercel → **Settings → Environment Variables** → thêm 3 biến `GOOGLE_*` và các biến `AUTH_*`, `TEACHER_EMAILS` như trên → Deploy. `GOOGLE_PRIVATE_KEY` dán nguyên chuỗi trong file JSON (có `\n` hay xuống dòng thật, có hay không ngoặc kép đều được). Link buổi học: `https://<tên-app>.vercel.app/b/<ma_buoi>`.
 
