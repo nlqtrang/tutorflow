@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Mở http://localhost:3000/b/demo01. Dữ liệu demo nằm trong bộ nhớ và mất khi tắt server.
+Mở http://localhost:3000/b/demo01 (trang học sinh) hoặc http://localhost:3000/quan-ly (trang giáo viên, bấm "Đăng nhập dev"). Dữ liệu demo nằm trong bộ nhớ và mất khi tắt server.
 
 ## 2. Kết nối Google Sheet
 
@@ -23,11 +23,24 @@ Mở http://localhost:3000/b/demo01. Dữ liệu demo nằm trong bộ nhớ và
    - `GOOGLE_PRIVATE_KEY`: `private_key` trong file JSON (giữ nguyên `\n`, đặt trong ngoặc kép)
 6. Tạo các tab: `npm run seed` (thêm `-- --demo` để nạp dữ liệu mẫu).
 
-Hiện tại nội dung (lớp, học sinh, bài học, bài tập, câu hỏi, buổi học) nhập trực tiếp vào các tab của Sheet. Trang quản lý cho giáo viên sẽ có ở Kế hoạch 2.
+Nội dung (lớp, học sinh, bài học, bài tập, câu hỏi, buổi học) được soạn trên trang `/quan-ly` — không cần mở Sheet.
 
-## 3. Deploy lên Vercel
+## 3. Đăng nhập giáo viên
 
-Import repo vào Vercel → **Settings → Environment Variables** → thêm 3 biến `GOOGLE_*` như trên → Deploy. Link buổi học: `https://<tên-app>.vercel.app/b/<ma_buoi>`.
+Trang quản lý: `/quan-ly` (Buổi học, Lớp & Học sinh, Bài học & Bài tập).
+
+- **Local**: không cần cấu hình gì. Khi chưa đặt `AUTH_GOOGLE_ID`, trang đăng nhập có nút **Đăng nhập dev** (tài khoản `giaovien@demo.local`). Nút này không bao giờ xuất hiện ở production.
+- **Production** (đăng nhập bằng Google):
+  1. https://console.cloud.google.com → **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application**.
+  2. **Authorized redirect URIs**: `https://<tên-app>.vercel.app/api/auth/callback/google`.
+  3. Đặt biến môi trường trên Vercel:
+     - `AUTH_SECRET`: chạy `npx auth secret` hoặc dùng một chuỗi ngẫu nhiên dài
+     - `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`: Client ID / Client secret vừa tạo
+     - `TEACHER_EMAILS`: email giáo viên được phép quản lý, phân tách bằng dấu phẩy
+
+## 4. Deploy lên Vercel
+
+Import repo vào Vercel → **Settings → Environment Variables** → thêm 3 biến `GOOGLE_*` và các biến `AUTH_*`, `TEACHER_EMAILS` như trên → Deploy. Link buổi học: `https://<tên-app>.vercel.app/b/<ma_buoi>`.
 
 ## Lệnh
 

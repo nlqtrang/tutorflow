@@ -11,6 +11,9 @@ export default function Home() {
           Mở buổi học demo
         </Link>
       )}
+      <Link href="/quan-ly" className="mt-6 text-sm text-slate-500 underline">
+        Dành cho giáo viên →
+      </Link>
     </main>
   );
 }
