@@ -1,8 +1,8 @@
 import { auth, sheets, type sheets_v4 } from "@googleapis/sheets";
-import type { Repo } from "./repo";
+import type { Repo, RowMatch } from "./repo";
 import { withRetry } from "./retry";
 import { decodeRow, encodeRow, valuesToRecords } from "./rows";
-import { headersOf, type RowTypes, TAB_KEYS, TABS, type TabKey } from "./schema";
+import { type FieldKind, headersOf, type RowTypes, TAB_KEYS, TABS, type TabKey } from "./schema";
 import { TtlCache } from "./ttl-cache";
 
 export interface SheetsConfig {
@@ -84,6 +84,128 @@ export class SheetsRepo implements Repo {
         insertDataOption: "INSERT_ROWS",
         requestBody: { values: [encodeRow(tab, row, headers)] },
       }),
+    );
+    this.cache.invalidate(`values:${tab}`);
+  }
+
+  private readonly SHEET_IDS_TTL_MS = 10 * 60_000;
+
+  /** Map tên tab -> sheetId số (cần cho batchUpdate). */
+  private async sheetIdOf(tab: TabKey): Promise<number> {
+    const ids = await this.cache.get("sheetIds", this.SHEET_IDS_TTL_MS, async () => {
+      const meta = await withRetry(() =>
+        this.api.spreadsheets.get({ spreadsheetId: this.sheetId, fields: "sheets.properties(sheetId,title)" }),
+      );
+      const map = new Map<string, number>();
+      for (const s of meta.data.sheets ?? []) {
+        if (s.properties?.title != null && s.properties.sheetId != null) map.set(s.properties.title, s.properties.sheetId);
+      }
+      return map;
+    });
+    const id = ids.get(TABS[tab].name);
+    if (id === undefined) throw new Error(`Không tìm thấy tab "${TABS[tab].name}". Hãy chạy: npm run seed`);
+    return id;
+  }
+
+  /** Đọc mới (bỏ qua cache) và tìm các dòng khớp. index = chỉ số 0-based trên Sheet (dòng header = 0). */
+  private async findMatches<K extends TabKey>(
+    tab: K,
+    match: RowMatch<K>,
+  ): Promise<{ headers: string[]; hits: { index: number; row: RowTypes[K]; raw: unknown[] }[] }> {
+    const values = await this.readValues(tab);
+    if (values.length === 0) throw new Error(`Tab "${TABS[tab].name}" chưa có dòng tiêu đề. Hãy chạy: npm run seed`);
+    const headers = values[0].map((h) => String(h ?? "").trim());
+    this.headerCache.set(tab, headers);
+    const hits: { index: number; row: RowTypes[K]; raw: unknown[] }[] = [];
+    for (let i = 1; i < values.length; i++) {
+      const raw = values[i] ?? [];
+      const rec: Record<string, string> = {};
+      let empty = true;
+      headers.forEach((h, j) => {
+        const v = String(raw[j] ?? "").trim();
+        if (v !== "") empty = false;
+        if (h) rec[h] = v;
+      });
+      if (empty) continue;
+      const row = decodeRow(tab, rec);
+      if (match(row)) hits.push({ index: i, row, raw });
+    }
+    return { headers, hits };
+  }
+
+  async appendMany<K extends TabKey>(tab: K, rows: RowTypes[K][]): Promise<void> {
+    if (rows.length === 0) return;
+    const headers = await this.headers(tab);
+    await withRetry(() =>
+      this.api.spreadsheets.values.append({
+        spreadsheetId: this.sheetId,
+        range: `${this.range(tab)}!A1`,
+        valueInputOption: "RAW",
+        insertDataOption: "INSERT_ROWS",
+        requestBody: { values: rows.map((r) => encodeRow(tab, r, headers)) },
+      }),
+    );
+    this.cache.invalidate(`values:${tab}`);
+  }
+
+  async updateWhere<K extends TabKey>(tab: K, match: RowMatch<K>, patch: Partial<RowTypes[K]>): Promise<number> {
+    const { headers, hits } = await this.findMatches(tab, match);
+    if (hits.length === 0) return 0;
+    const fields = TABS[tab].fields as Record<string, FieldKind>;
+    const data = hits.map(({ index, row, raw }) => {
+      const encoded = encodeRow(tab, { ...row, ...patch }, headers);
+      // Giữ nguyên ô của các cột lạ do giáo viên tự thêm
+      const values = headers.map((h, j) => (fields[h] ? encoded[j] : String(raw[j] ?? "")));
+      return { range: `${this.range(tab)}!A${index + 1}`, values: [values] };
+    });
+    await withRetry(() =>
+      this.api.spreadsheets.values.batchUpdate({
+        spreadsheetId: this.sheetId,
+        requestBody: { valueInputOption: "RAW", data },
+      }),
+    );
+    this.cache.invalidate(`values:${tab}`);
+    return hits.length;
+  }
+
+  private deleteRequests(sheetId: number, indexes: number[]): sheets_v4.Schema$Request[] {
+    return [...indexes]
+      .sort((a, b) => b - a)
+      .map((i) => ({ deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: i, endIndex: i + 1 } } }));
+  }
+
+  async removeWhere<K extends TabKey>(tab: K, match: RowMatch<K>): Promise<number> {
+    const { hits } = await this.findMatches(tab, match);
+    if (hits.length === 0) return 0;
+    const sheetId = await this.sheetIdOf(tab);
+    await withRetry(() =>
+      this.api.spreadsheets.batchUpdate({
+        spreadsheetId: this.sheetId,
+        requestBody: { requests: this.deleteRequests(sheetId, hits.map((h) => h.index)) },
+      }),
+    );
+    this.cache.invalidate(`values:${tab}`);
+    return hits.length;
+  }
+
+  async replaceWhere<K extends TabKey>(tab: K, match: RowMatch<K>, rows: RowTypes[K][]): Promise<void> {
+    const { headers, hits } = await this.findMatches(tab, match);
+    if (hits.length === 0 && rows.length === 0) return;
+    const sheetId = await this.sheetIdOf(tab);
+    const requests: sheets_v4.Schema$Request[] = this.deleteRequests(sheetId, hits.map((h) => h.index));
+    if (rows.length > 0) {
+      requests.push({
+        appendCells: {
+          sheetId,
+          fields: "userEnteredValue",
+          rows: rows.map((r) => ({
+            values: encodeRow(tab, r, headers).map((v) => ({ userEnteredValue: { stringValue: v } })),
+          })),
+        },
+      });
+    }
+    await withRetry(() =>
+      this.api.spreadsheets.batchUpdate({ spreadsheetId: this.sheetId, requestBody: { requests } }),
     );
     this.cache.invalidate(`values:${tab}`);
   }

@@ -1,4 +1,4 @@
-import type { Repo } from "./repo";
+import type { Repo, RowMatch } from "./repo";
 import type { RowTypes, TabKey } from "./schema";
 
 export type FakeData = { [K in TabKey]?: RowTypes[K][] };
@@ -22,5 +22,34 @@ export class FakeRepo implements Repo {
 
   async append<K extends TabKey>(tab: K, row: RowTypes[K]): Promise<void> {
     (this.data[tab] as RowTypes[K][]).push(structuredClone(row));
+  }
+
+  async appendMany<K extends TabKey>(tab: K, rows: RowTypes[K][]): Promise<void> {
+    for (const row of rows) await this.append(tab, row);
+  }
+
+  async updateWhere<K extends TabKey>(tab: K, match: RowMatch<K>, patch: Partial<RowTypes[K]>): Promise<number> {
+    const rows = this.data[tab] as RowTypes[K][];
+    let n = 0;
+    rows.forEach((row, i) => {
+      if (match(row)) {
+        rows[i] = { ...row, ...structuredClone(patch) };
+        n++;
+      }
+    });
+    return n;
+  }
+
+  async removeWhere<K extends TabKey>(tab: K, match: RowMatch<K>): Promise<number> {
+    const rows = this.data[tab] as RowTypes[K][];
+    const keep = rows.filter((r) => !match(r));
+    const removed = rows.length - keep.length;
+    rows.splice(0, rows.length, ...keep);
+    return removed;
+  }
+
+  async replaceWhere<K extends TabKey>(tab: K, match: RowMatch<K>, rows: RowTypes[K][]): Promise<void> {
+    await this.removeWhere(tab, match);
+    await this.appendMany(tab, rows);
   }
 }
