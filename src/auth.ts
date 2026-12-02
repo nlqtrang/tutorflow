@@ -2,6 +2,12 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 
+/**
+ * Bật/tắt đăng nhập giáo viên. MVP mặc định TẮT: ai vào được /quan-ly cũng có toàn quyền.
+ * Đặt TEACHER_AUTH_ENABLED=true để bật lại đăng nhập (Google OAuth / Đăng nhập dev).
+ */
+export const teacherAuthEnabled = process.env.TEACHER_AUTH_ENABLED === "true";
+
 /** Local chưa có Google OAuth -> cho phép "Đăng nhập dev". Không bao giờ bật ở production. */
 export const devLoginEnabled = process.env.NODE_ENV !== "production" && !process.env.AUTH_GOOGLE_ID;
 
