@@ -10,7 +10,16 @@ import {
   renameClassAction,
   renameStudentAction,
 } from "@/app/quan-ly/actions";
-import { btnDanger, btnPrimary, btnSecondary, btnSmall, cardClass, inputClass, Notice } from "@/components/admin/ui";
+import {
+  btnDanger,
+  btnPrimary,
+  btnSecondary,
+  btnSmall,
+  btnSmallDanger,
+  cardClass,
+  inputClass,
+  Notice,
+} from "@/components/admin/ui";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import type { StudentRow } from "@/lib/admin/service";
 import type { Lop } from "@/lib/domain/types";
@@ -211,7 +220,7 @@ export function ClassDetailClient({ lop, hocSinh }: { lop: Lop; hocSinh: Student
                         aria-label={`Xoá học sinh ${s.ho_ten}`}
                         disabled={rows.pending}
                         onClick={() => deleteStudent(s)}
-                        className="rounded-xl px-3 py-2 text-sm text-red-700 ring-1 ring-red-200 active:bg-red-50 disabled:opacity-40"
+                        className={btnSmallDanger}
                       >
                         Xoá
                       </button>

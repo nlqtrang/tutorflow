@@ -4,7 +4,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { Option } from "@/lib/domain/types";
 import { OPTIONS } from "@/lib/domain/types";
-import { btnSmall } from "@/components/admin/ui";
+import { btnSmall, btnSmallDanger } from "@/components/admin/ui";
 
 export interface QuestionDraft {
   /** id ổn định cho dnd/React key (không lưu) */
@@ -97,7 +97,7 @@ export function QuestionCard({
           <button
             type="button"
             onClick={onRemove}
-            className="rounded-xl px-3 py-2 text-sm font-medium text-red-700 ring-1 ring-red-200 active:bg-red-50"
+            className={btnSmallDanger}
           >
             Xoá câu
           </button>
