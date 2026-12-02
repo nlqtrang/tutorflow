@@ -1,0 +1,119 @@
+import { auth, sheets, type sheets_v4 } from "@googleapis/sheets";
+import type { Repo } from "./repo";
+import { withRetry } from "./retry";
+import { decodeRow, encodeRow, valuesToRecords } from "./rows";
+import { headersOf, type RowTypes, TAB_KEYS, TABS, type TabKey } from "./schema";
+import { TtlCache } from "./ttl-cache";
+
+export interface SheetsConfig {
+  sheetId: string;
+  clientEmail: string;
+  privateKey: string;
+}
+
+export function sheetsConfigFromEnv(env: NodeJS.ProcessEnv = process.env): SheetsConfig | null {
+  const sheetId = env.GOOGLE_SHEET_ID?.trim();
+  const clientEmail = env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim();
+  const privateKey = env.GOOGLE_PRIVATE_KEY;
+  if (!sheetId || !clientEmail || !privateKey) return null;
+  return { sheetId, clientEmail, privateKey: privateKey.replace(/\\n/g, "\n") };
+}
+
+const CONTENT_TTL_MS = 60_000;
+const LOG_TTL_MS = 5_000;
+const LOG_TABS: readonly TabKey[] = ["diemDanh", "ketQua"];
+
+export class SheetsRepo implements Repo {
+  private readonly api: sheets_v4.Sheets;
+  private readonly sheetId: string;
+  private readonly cache = new TtlCache();
+  private readonly headerCache = new Map<TabKey, string[]>();
+
+  constructor(cfg: SheetsConfig) {
+    const client = new auth.GoogleAuth({
+      credentials: { client_email: cfg.clientEmail, private_key: cfg.privateKey },
+      scopes: ["https://www.googleapis.com/auth/spreadsheets"],
+    });
+    this.api = sheets({ version: "v4", auth: client });
+    this.sheetId = cfg.sheetId;
+  }
+
+  private range(tab: TabKey): string {
+    return `'${TABS[tab].name}'`;
+  }
+
+  private async readValues(tab: TabKey): Promise<unknown[][]> {
+    const res = await withRetry(() =>
+      this.api.spreadsheets.values.get({ spreadsheetId: this.sheetId, range: this.range(tab) }),
+    );
+    return (res.data.values ?? []) as unknown[][];
+  }
+
+  private async readHeaderRow(tab: TabKey): Promise<string[]> {
+    const res = await withRetry(() =>
+      this.api.spreadsheets.values.get({ spreadsheetId: this.sheetId, range: `${this.range(tab)}!1:1` }),
+    );
+    return (res.data.values?.[0] ?? []).map((h) => String(h ?? "").trim());
+  }
+
+  async list<K extends TabKey>(tab: K): Promise<RowTypes[K][]> {
+    const ttl = LOG_TABS.includes(tab) ? LOG_TTL_MS : CONTENT_TTL_MS;
+    const values = await this.cache.get(`values:${tab}`, ttl, () => this.readValues(tab));
+    if (values.length > 0) this.headerCache.set(tab, values[0].map((h) => String(h ?? "").trim()));
+    return valuesToRecords(values).map((rec) => decodeRow(tab, rec));
+  }
+
+  private async headers(tab: TabKey): Promise<string[]> {
+    const cached = this.headerCache.get(tab);
+    if (cached) return cached;
+    const headers = await this.readHeaderRow(tab);
+    if (headers.length === 0) {
+      throw new Error(`Tab "${TABS[tab].name}" chưa có dòng tiêu đề. Hãy chạy: npm run seed`);
+    }
+    this.headerCache.set(tab, headers);
+    return headers;
+  }
+
+  async append<K extends TabKey>(tab: K, row: RowTypes[K]): Promise<void> {
+    const headers = await this.headers(tab);
+    await withRetry(() =>
+      this.api.spreadsheets.values.append({
+        spreadsheetId: this.sheetId,
+        range: `${this.range(tab)}!A1`,
+        valueInputOption: "RAW",
+        insertDataOption: "INSERT_ROWS",
+        requestBody: { values: [encodeRow(tab, row, headers)] },
+      }),
+    );
+    this.cache.invalidate(`values:${tab}`);
+  }
+
+  /** Tạo tab còn thiếu và ghi header cho tab trống. Trả về tên các tab vừa tạo. */
+  async ensureSchema(): Promise<string[]> {
+    const meta = await withRetry(() =>
+      this.api.spreadsheets.get({ spreadsheetId: this.sheetId, fields: "sheets.properties.title" }),
+    );
+    const existing = new Set((meta.data.sheets ?? []).map((s) => s.properties?.title ?? ""));
+    const missing = TAB_KEYS.filter((k) => !existing.has(TABS[k].name));
+    if (missing.length > 0) {
+      await withRetry(() =>
+        this.api.spreadsheets.batchUpdate({
+          spreadsheetId: this.sheetId,
+          requestBody: { requests: missing.map((k) => ({ addSheet: { properties: { title: TABS[k].name } } })) },
+        }),
+      );
+    }
+    for (const k of TAB_KEYS) {
+      if ((await this.readHeaderRow(k)).length > 0) continue;
+      await withRetry(() =>
+        this.api.spreadsheets.values.update({
+          spreadsheetId: this.sheetId,
+          range: `${this.range(k)}!A1`,
+          valueInputOption: "RAW",
+          requestBody: { values: [headersOf(k)] },
+        }),
+      );
+    }
+    return missing.map((k) => TABS[k].name);
+  }
+}
