@@ -5,9 +5,10 @@ import { signOutAction } from "../actions";
 import { AdminNav } from "./admin-nav";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  // Đăng nhập trước (không phụ thuộc Google Sheet) — chỉ giáo viên mới thấy chi tiết cài đặt
+  const teacher = await requireTeacherPage();
   const setup = await getSetupStatus();
   if (!setup.ok) return <SetupScreen issue={setup.issue} />;
-  const teacher = await requireTeacherPage();
   return (
     <div className="min-h-dvh bg-slate-50">
       <header className="border-b border-slate-200 bg-white">

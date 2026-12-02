@@ -32,7 +32,7 @@
    - Production thiếu `GOOGLE_*` → hướng dẫn đặt biến trên Vercel + Redeploy.
    - Có biến → gọi `SheetsRepo.ensureSchema()` (tự tạo tab/dòng tiêu đề còn thiếu). Lỗi 403 → "chưa share Sheet quyền Người chỉnh sửa cho `<email service account>`"; 404 → sai `GOOGLE_SHEET_ID`; lỗi key → `GOOGLE_PRIVATE_KEY` sai; API tắt → bật Google Sheets API. Lỗi tạm thời (429/5xx) **không** hiện màn hướng dẫn.
    - Kết quả OK được nhớ 10 phút (theo instance); lỗi không nhớ → bấm **Kiểm tra lại** (router.refresh) là kiểm tra lại ngay.
-   - Kiểm tra chạy **trước** bước đăng nhập (người cài đặt có thể chưa đăng nhập được); màn hình chỉ hiện email service account + ID Sheet, không có bí mật.
+   - Kiểm tra chạy **sau** bước đăng nhập giáo viên (đăng nhập không phụ thuộc Google Sheet): người lạ không thấy email service account, ID Sheet hay chi tiết lỗi, và không kích hoạt được việc tự tạo tab.
    - Lỗi Google kiểu "cài đặt" phát sinh sau đó (vd. bị bỏ share) trong `loadPageData`/`runAction` → xoá cache trạng thái + thông báo thân thiện; tải lại trang sẽ ra màn hướng dẫn.
    - Chế độ demo không bao giờ hiện màn này; để xem thử có trang `/quan-ly/cai-dat?xem-thu=<loại>` (chỉ khi không phải production).
 3. **Kết quả lọc theo Lớp → Buổi (hoặc "Tất cả buổi") → Bài tập.** Số lần = số dòng `Kết quả` của (`ma_bt`, `ma_hs`) **trong phạm vi buổi đã chọn**. Điểm gần nhất = lần có `lan_thu` lớn nhất (giống trang học sinh); cao nhất = `diem` lớn nhất. Học sinh đã bị xoá nhưng còn dữ liệu vẫn hiện (tên lấy từ log, ghi "(đã xoá)").
@@ -777,7 +777,7 @@ export const SAMPLE_ISSUES: Record<SetupIssue["kind"], SetupIssue> = {
 
 - [ ] **Step 4: `src/components/admin/setup-screen.tsx`** (server): trang toàn màn hình nền `bg-slate-50`, thẻ trắng `max-w-2xl` giữa màn: dòng nhỏ "TutorFlow · Cài đặt", `<SetupGuide issue={issue} />`, `<ReloadButton />`.
 
-- [ ] **Step 5: layout `(admin)`** — đầu hàm, trước `requireTeacherPage()`:
+- [ ] **Step 5: layout `(admin)`** — ngay sau `requireTeacherPage()`:
 
 ```tsx
 const setup = await getSetupStatus();
