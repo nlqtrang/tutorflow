@@ -1,3 +1,4 @@
+import { countPresentFor, countPresentIn, presentSet } from "@/lib/domain/attendance";
 import { newId } from "@/lib/domain/ids";
 import type { BaiHoc, BaiTap, BuoiHoc, CauHoi, HocSinh, Lop, Option } from "@/lib/domain/types";
 import { OPTIONS } from "@/lib/domain/types";
@@ -65,11 +66,12 @@ export async function getClassDetail(repo: Repo, ma_lop: string): Promise<{ lop:
     repo.list("ketQua"),
   ]);
   const lop = lops.find((l) => l.ma_lop === ma_lop) ?? notFound("lớp");
+  const present = presentSet(dd);
   const hocSinh = hs
     .filter((h) => h.ma_lop === ma_lop)
     .map((h) => ({
       ...h,
-      so_diem_danh: new Set(dd.filter((d) => d.ma_hs === h.ma_hs).map((d) => d.ma_buoi)).size,
+      so_diem_danh: countPresentFor(present, h.ma_hs),
       so_bai_nop: kq.filter((k) => k.ma_hs === h.ma_hs).length,
     }))
     .sort((a, b) => byVi(a.ho_ten, b.ho_ten));
@@ -249,13 +251,14 @@ export async function listSessions(repo: Repo): Promise<SessionRow[]> {
     repo.list("hocSinh"),
     repo.list("diemDanh"),
   ]);
+  const present = presentSet(dd);
   return buoi
     .map((b) => ({
       ...b,
       ten_lop: lops.find((l) => l.ma_lop === b.ma_lop)?.ten_lop ?? "(lớp đã xoá)",
       tieu_de_bai: bai.find((x) => x.ma_bai === b.ma_bai)?.tieu_de ?? "(bài đã xoá)",
       si_so: hs.filter((h) => h.ma_lop === b.ma_lop).length,
-      so_co_mat: new Set(dd.filter((d) => d.ma_buoi === b.ma_buoi).map((d) => d.ma_hs)).size,
+      so_co_mat: countPresentIn(present, b.ma_buoi),
     }))
     .sort((a, b) => b.ngay.localeCompare(a.ngay));
 }

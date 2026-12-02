@@ -1,7 +1,8 @@
 export type XemDapAn = "khong" | "sau_moi_cau" | "sau_khi_nop";
 export type Option = "A" | "B" | "C" | "D";
 export const OPTIONS: readonly Option[] = ["A", "B", "C", "D"];
-export type Nguon = "hoc_sinh" | "giao_vien";
+/** giao_vien_huy = giáo viên bỏ tick (dòng đánh dấu huỷ, log vẫn chỉ thêm dòng). */
+export type Nguon = "hoc_sinh" | "giao_vien" | "giao_vien_huy";
 
 export interface Lop {
   ma_lop: string;
