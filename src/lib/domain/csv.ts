@@ -1,6 +1,6 @@
 export type CsvCell = string | number | null | undefined;
 
-const BOM = "﻿";
+const BOM = "\uFEFF";
 
 function cell(v: CsvCell): string {
   if (v === null || v === undefined) return "";
@@ -19,7 +19,7 @@ export function toCsv(rows: CsvCell[][]): string {
 export function asciiFilename(name: string): string {
   return name
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/Đ/g, "D")
     .replace(/[^A-Za-z0-9._-]+/g, "-")
