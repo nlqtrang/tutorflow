@@ -1,8 +1,12 @@
+import { SetupScreen } from "@/components/admin/setup-screen";
 import { requireTeacherPage } from "@/lib/auth/guard";
+import { getSetupStatus } from "@/lib/setup/diagnose";
 import { signOutAction } from "../actions";
 import { AdminNav } from "./admin-nav";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const setup = await getSetupStatus();
+  if (!setup.ok) return <SetupScreen issue={setup.issue} />;
   const teacher = await requireTeacherPage();
   return (
     <div className="min-h-dvh bg-slate-50">
