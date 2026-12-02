@@ -1,7 +1,6 @@
 import type { NextRequest } from "next/server";
 import { attendanceCsv, getAttendanceGrid } from "@/lib/admin/reports";
-import { csvResponse } from "@/lib/api/csv-response";
-import { toErrorResponse } from "@/lib/api/http";
+import { csvResponse, exportErrorResponse } from "@/lib/api/csv-response";
 import { requireTeacherAction } from "@/lib/auth/guard";
 import { toCsv } from "@/lib/domain/csv";
 import { normalizeMonth } from "@/lib/domain/time";
@@ -18,6 +17,6 @@ export async function GET(req: NextRequest) {
     const { filename, rows } = attendanceCsv(data);
     return csvResponse(toCsv(rows), filename);
   } catch (e) {
-    return toErrorResponse(e);
+    return exportErrorResponse(e, req);
   }
 }

@@ -49,17 +49,22 @@ export async function getOverview(repo: Repo, today: string): Promise<Overview> 
     repo.list("ketQua"),
   ]);
   const present = presentSet(dd);
-  const rows: OverviewSession[] = buoi.map((b) => ({
-    ma_buoi: b.ma_buoi,
-    ngay: b.ngay,
-    ma_lop: b.ma_lop,
-    ten_lop: lops.find((l) => l.ma_lop === b.ma_lop)?.ten_lop ?? "(lớp đã xoá)",
-    tieu_de_bai: bai.find((x) => x.ma_bai === b.ma_bai)?.tieu_de ?? "(bài đã xoá)",
-    si_so: hs.filter((h) => h.ma_lop === b.ma_lop).length,
-    so_co_mat: countPresentIn(present, b.ma_buoi),
-    so_bai_tap: bt.filter((t) => t.ma_bai === b.ma_bai).length,
-    so_da_nop: new Set(kq.filter((k) => k.ma_buoi === b.ma_buoi).map((k) => k.ma_hs)).size,
-  }));
+  // Chỉ đếm học sinh hiện có của lớp -> không bao giờ vượt sĩ số
+  const rows: OverviewSession[] = buoi.map((b) => {
+    const students = hs.filter((h) => h.ma_lop === b.ma_lop);
+    const submitted = new Set(kq.filter((k) => k.ma_buoi === b.ma_buoi).map((k) => k.ma_hs));
+    return {
+      ma_buoi: b.ma_buoi,
+      ngay: b.ngay,
+      ma_lop: b.ma_lop,
+      ten_lop: lops.find((l) => l.ma_lop === b.ma_lop)?.ten_lop ?? "(lớp đã xoá)",
+      tieu_de_bai: bai.find((x) => x.ma_bai === b.ma_bai)?.tieu_de ?? "(bài đã xoá)",
+      si_so: students.length,
+      so_co_mat: countPresentIn(present, b.ma_buoi, students),
+      so_bai_tap: bt.filter((t) => t.ma_bai === b.ma_bai).length,
+      so_da_nop: students.filter((h) => submitted.has(h.ma_hs)).length,
+    };
+  });
   const asc = (a: OverviewSession, b: OverviewSession) => a.ngay.localeCompare(b.ngay) || byVi(a.ten_lop, b.ten_lop);
   return {
     hom_nay: rows.filter((r) => r.ngay === today).sort(asc),

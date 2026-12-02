@@ -258,7 +258,7 @@ export async function listSessions(repo: Repo): Promise<SessionRow[]> {
       ten_lop: lops.find((l) => l.ma_lop === b.ma_lop)?.ten_lop ?? "(lớp đã xoá)",
       tieu_de_bai: bai.find((x) => x.ma_bai === b.ma_bai)?.tieu_de ?? "(bài đã xoá)",
       si_so: hs.filter((h) => h.ma_lop === b.ma_lop).length,
-      so_co_mat: countPresentIn(present, b.ma_buoi),
+      so_co_mat: countPresentIn(present, b.ma_buoi, hs.filter((h) => h.ma_lop === b.ma_lop)),
     }))
     .sort((a, b) => b.ngay.localeCompare(a.ngay));
 }

@@ -16,5 +16,6 @@ export default async function AttendancePage({
   const thang = normalizeMonth(sp.thang, now);
   const res = await loadPageData((repo) => getAttendanceGrid(repo, { ma_lop: sp.lop, thang }));
   if (!res.ok) return <Notice error={res.message} />;
-  return <AttendanceClient data={res.data} currentMonth={toVnMonth(now)} />;
+  // key: đổi lớp/tháng -> trạng thái tạm (lỗi, ghi đè) được làm mới
+  return <AttendanceClient key={`${res.data.ma_lop}|${res.data.thang}`} data={res.data} currentMonth={toVnMonth(now)} />;
 }

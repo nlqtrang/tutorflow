@@ -21,12 +21,12 @@ const cellOff = "bg-white text-transparent ring-1 ring-inset ring-slate-300";
 export function AttendanceClient({ data, currentMonth }: { data: AttendancePageData; currentMonth: string }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
-  // Ghi đè tạm: giữ đến khi dữ liệu server khác `base` (đã cập nhật) hoặc lỗi
-  const [overrides, setOverrides] = useState<Record<string, { value: boolean; base: boolean }>>({});
+  const { ma_lop, thang, grid } = data;
+  // Ghi đè tạm, gắn với bản dữ liệu server lúc bấm (`snap`): khi router.refresh mang về bản mới
+  // thì bỏ qua -> server luôn thắng, không bao giờ hiện lại ✓ cũ.
+  const [overrides, setOverrides] = useState<Record<string, { value: boolean; snap: typeof grid }>>({});
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
-
-  const { ma_lop, thang, grid } = data;
 
   function go(lop: string, month: string) {
     const qs = new URLSearchParams({ lop, thang: month });
@@ -35,7 +35,7 @@ export function AttendanceClient({ data, currentMonth }: { data: AttendancePageD
 
   function shown(key: string, server: boolean): boolean {
     const o = overrides[key];
-    return o && o.base === server ? o.value : server;
+    return o && (saving.has(key) || o.snap === grid) ? o.value : server;
   }
 
   function toggle(ma_buoi: string, ma_hs: string, server: boolean) {
@@ -43,7 +43,11 @@ export function AttendanceClient({ data, currentMonth }: { data: AttendancePageD
     if (saving.has(key)) return;
     const next = !shown(key, server);
     setError(null);
-    setOverrides((o) => ({ ...o, [key]: { value: next, base: server } }));
+    setOverrides((o) => {
+      // Bỏ các ghi đè đã cũ (thuộc bản dữ liệu trước) cho gọn
+      const kept = Object.fromEntries(Object.entries(o).filter(([k, v]) => v.snap === grid || saving.has(k)));
+      return { ...kept, [key]: { value: next, snap: grid } };
+    });
     setSaving((s) => new Set(s).add(key));
     startTransition(async () => {
       let res: ActionResult<null>;

@@ -23,12 +23,9 @@ export function presentSet(rows: DiemDanh[]): Set<string> {
   return out;
 }
 
-/** Số học sinh có mặt ở một buổi. */
-export function countPresentIn(present: Set<string>, ma_buoi: string): number {
-  const prefix = `${ma_buoi}|`;
-  let n = 0;
-  for (const k of present) if (k.startsWith(prefix)) n++;
-  return n;
+/** Số học sinh (trong danh sách `students`, thường là học sinh hiện có của lớp) có mặt ở một buổi. */
+export function countPresentIn(present: Set<string>, ma_buoi: string, students: { ma_hs: string }[]): number {
+  return students.filter((h) => present.has(attendanceKey(ma_buoi, h.ma_hs))).length;
 }
 
 /** Số buổi một học sinh có mặt. */

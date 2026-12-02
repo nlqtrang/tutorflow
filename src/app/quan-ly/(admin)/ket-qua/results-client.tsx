@@ -12,6 +12,8 @@ import { ResultDetail } from "./result-detail";
 const COLS = 6;
 const th = "border-b border-slate-200 px-3 py-2 text-left font-semibold";
 const td = "border-b border-slate-200 px-3 py-2";
+/** Cột tên dính trái khi bảng cuộn ngang (điện thoại); nền phải khớp màu dòng. */
+const stickyName = "sticky left-0 z-10";
 
 export function ResultsClient({ data }: { data: ResultsData }) {
   const router = useRouter();
@@ -125,7 +127,7 @@ export function ResultsClient({ data }: { data: ResultsData }) {
             <table className="min-w-full border-separate border-spacing-0 text-sm">
               <thead>
                 <tr>
-                  <th scope="col" className={th}>
+                  <th scope="col" className={`${th} ${stickyName} bg-white`}>
                     Học sinh
                   </th>
                   <th scope="col" className={`${th} text-center`}>
@@ -194,7 +196,10 @@ function Row({ row: r, isOpen, onToggle }: { row: ResultRow; isOpen: boolean; on
   if (!done) {
     return (
       <tr className="bg-amber-50">
-        <th scope="row" className={`${td} text-left font-medium ${r.da_xoa ? "text-slate-400" : ""}`}>
+        <th
+          scope="row"
+          className={`${td} ${stickyName} bg-amber-50 text-left font-medium ${r.da_xoa ? "text-slate-400" : ""}`}
+        >
           {name}
         </th>
         <td className={`${td} text-center text-slate-400`}>—</td>
@@ -208,7 +213,10 @@ function Row({ row: r, isOpen, onToggle }: { row: ResultRow; isOpen: boolean; on
 
   return (
     <tr onClick={onToggle} className={`cursor-pointer ${isOpen ? "bg-blue-50" : "active:bg-slate-50"}`}>
-      <th scope="row" className="border-b border-slate-200 p-0 text-left font-medium">
+      <th
+        scope="row"
+        className={`border-b border-slate-200 p-0 text-left font-medium ${stickyName} ${isOpen ? "bg-blue-50" : "bg-white"}`}
+      >
         {/* Click lan lên <tr>; nút để dùng được bằng bàn phím */}
         <button
           type="button"

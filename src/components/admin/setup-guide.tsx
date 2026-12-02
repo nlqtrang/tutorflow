@@ -29,7 +29,7 @@ function Step({ n, children }: { n: number; children: ReactNode }) {
 function Heading({ title, intro }: { title: string; intro: ReactNode }) {
   return (
     <div className="space-y-2">
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h2 className="text-2xl font-bold">{title}</h2>
       <p className="text-lg leading-relaxed text-slate-600">{intro}</p>
     </div>
   );
