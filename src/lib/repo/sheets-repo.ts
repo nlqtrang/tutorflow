@@ -14,9 +14,19 @@ export interface SheetsConfig {
 export function sheetsConfigFromEnv(env: NodeJS.ProcessEnv = process.env): SheetsConfig | null {
   const sheetId = env.GOOGLE_SHEET_ID?.trim();
   const clientEmail = env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim();
-  const privateKey = env.GOOGLE_PRIVATE_KEY;
+  const privateKey = normalizePrivateKey(env.GOOGLE_PRIVATE_KEY);
   if (!sheetId || !clientEmail || !privateKey) return null;
-  return { sheetId, clientEmail, privateKey: privateKey.replace(/\\n/g, "\n") };
+  return { sheetId, clientEmail, privateKey };
+}
+
+/**
+ * Chấp nhận các kiểu dán key hay gặp trên Vercel/.env: có/không ngoặc kép bao ngoài,
+ * xuống dòng thật hoặc chuỗi "\n", xuống dòng kiểu Windows.
+ */
+export function normalizePrivateKey(raw: string | undefined): string {
+  let key = (raw ?? "").trim();
+  if (key.length >= 2 && (key[0] === '"' || key[0] === "'") && key.at(-1) === key[0]) key = key.slice(1, -1);
+  return key.replace(/\\n/g, "\n").replace(/\r\n?/g, "\n").trim();
 }
 
 const CONTENT_TTL_MS = 60_000;

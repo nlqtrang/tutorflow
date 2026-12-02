@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed-sheet.ts"
+    "seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed-sheet.ts",
+    "check-sheet": "node --env-file-if-exists=.env.local --import tsx scripts/check-sheet.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

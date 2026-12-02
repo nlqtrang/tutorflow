@@ -10,7 +10,8 @@ async function seedTab<K extends TabKey>(repo: SheetsRepo, key: K): Promise<void
     return;
   }
   const rows = DEMO_DATA[key] ?? [];
-  for (const row of rows) await repo.append(key, row);
+  // 1 request cho cả tab: tránh chạm giới hạn ~60 lượt ghi/phút của service account
+  await repo.appendMany(key, rows);
   console.log(`- "${key}": thêm ${rows.length} dòng`);
 }
 

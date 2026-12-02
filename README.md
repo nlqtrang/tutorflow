@@ -21,7 +21,8 @@ Mở http://localhost:3000/b/demo01 (trang học sinh) hoặc http://localhost:3
    - `GOOGLE_SHEET_ID`: đoạn giữa `/d/` và `/edit` trong link Sheet
    - `GOOGLE_SERVICE_ACCOUNT_EMAIL`: `client_email` trong file JSON
    - `GOOGLE_PRIVATE_KEY`: `private_key` trong file JSON (giữ nguyên `\n`, đặt trong ngoặc kép)
-6. Tạo các tab: `npm run seed` (thêm `-- --demo` để nạp dữ liệu mẫu).
+6. Kiểm tra kết nối: `npm run check-sheet` (báo rõ lỗi sai key / chưa share / chưa bật API; thêm `-- --burst 40` để thử 40 lượt đọc cùng lúc).
+7. Tạo các tab: `npm run seed` (thêm `-- --demo` để nạp dữ liệu mẫu).
 
 Nội dung (lớp, học sinh, bài học, bài tập, câu hỏi, buổi học) được soạn trên trang `/quan-ly` — không cần mở Sheet.
 
@@ -40,7 +41,7 @@ Trang quản lý: `/quan-ly` (Buổi học, Lớp & Học sinh, Bài học & Bà
 
 ## 4. Deploy lên Vercel
 
-Import repo vào Vercel → **Settings → Environment Variables** → thêm 3 biến `GOOGLE_*` và các biến `AUTH_*`, `TEACHER_EMAILS` như trên → Deploy. Link buổi học: `https://<tên-app>.vercel.app/b/<ma_buoi>`.
+Import repo vào Vercel → **Settings → Environment Variables** → thêm 3 biến `GOOGLE_*` và các biến `AUTH_*`, `TEACHER_EMAILS` như trên → Deploy. `GOOGLE_PRIVATE_KEY` dán nguyên chuỗi trong file JSON (có `\n` hay xuống dòng thật, có hay không ngoặc kép đều được). Link buổi học: `https://<tên-app>.vercel.app/b/<ma_buoi>`.
 
 ## Lệnh
 
@@ -50,6 +51,7 @@ Import repo vào Vercel → **Settings → Environment Variables** → thêm 3 b
 | `npm run typecheck` | Kiểm tra kiểu |
 | `npm run lint` | ESLint |
 | `npm run build` | Build production |
+| `npm run check-sheet [-- --burst 40]` | Kiểm tra kết nối Google Sheet |
 | `npm run seed [-- --demo]` | Tạo tab trong Sheet (+ dữ liệu mẫu) |
 
 Thiết kế: `docs/superpowers/specs/2026-12-02-tutorflow-mvp-design.md`
